@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dungeon Game</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: black; }
+    #instructions {
+      position: absolute;
+      top: 50%;
+      width: 100%;
+      text-align: center;
+      color: white;
+      font-family: Arial;
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="instructions">Click to start<br>WASD to move, Mouse to look</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.158/build/three.module.js';
+import { PointerLockControls } from 'https://cdn.jsdelivr.net/npm/three@0.158/examples/jsm/controls/PointerLockControls.js';
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x000000, 5, 30);
+
+const camera = new THREE.PerspectiveCamera(
+  75, window.innerWidth/window.innerHeight, 0.1, 1000
+);
+
+const renderer = new THREE.WebGLRenderer();
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// Light
+const light = new THREE.PointLight(0xffaa55, 1, 20);
+light.position.set(2, 3, 2);
+scene.add(light);
+
+// Controls
+const controls = new PointerLockControls(camera, document.body);
+
+document.addEventListener('click', () => controls.lock());
+
+controls.addEventListener('lock', () => {
+  document.getElementById('instructions').style.display = 'none';
+});
+
+controls.addEventListener('unlock', () => {
+  document.getElementById('instructions').style.display = '';
+});
+
+scene.add(controls.getObject());
+
+// Movement
+let moveForward = false;
+let moveBackward = false;
+let moveLeft = false;
+let moveRight = false;
+
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyW') moveForward = true;
+  if (e.code === 'KeyS') moveBackward = true;
+  if (e.code === 'KeyA') moveLeft = true;
+  if (e.code === 'KeyD') moveRight = true;
+});
+
+document.addEventListener('keyup', (e) => {
+  if (e.code === 'KeyW') moveForward = false;
+  if (e.code === 'KeyS') moveBackward = false;
+  if (e.code === 'KeyA') moveLeft = false;
+  if (e.code === 'KeyD') moveRight = false;
+});
+
+// Map
+const map = [
+  "##########",
+  "#........#",
+  "#..##....#",
+  "#........#",
+  "#....##..#",
+  "#........#",
+  "##########"
+];
+
+// Materials
+const floorGeo = new THREE.PlaneGeometry(1,1);
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x444444 });
+
+const wallGeo = new THREE.BoxGeometry(1,2,1);
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+
+// Build dungeon
+for (let z = 0; z < map.length; z++) {
+  for (let x = 0; x < map[z].length; x++) {
+
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(x, 0, z);
+    scene.add(floor);
+
+    if (map[z][x] === "#") {
+      const wall = new THREE.Mesh(wallGeo, wallMat);
+      wall.position.set(x, 1, z);
+      scene.add(wall);
+    }
+  }
+}
+
+// Start position
+controls.getObject().position.set(2, 2, 2);
+
+// Movement loop
+const speed = 0.1;
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  if (moveForward) controls.moveForward(speed);
+  if (moveBackward) controls.moveForward(-speed);
+  if (moveLeft) controls.moveRight(-speed);
+  if (moveRight) controls.moveRight(speed);
+
+  renderer.render(scene, camera);
+}
+
+animate();
+</script>
+
+</body>
+</html>
